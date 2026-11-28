@@ -12,7 +12,7 @@ public interface EvaluacionRepository {
 
     List<Evaluacion> buscarPorIds(List<Long> ids);
 
-    // Requiere una transacciÃ³n de escritura. Serializa cambios del motor por evaluaciÃ³n.
+    // Requiere una transacción de escritura. Serializa cambios del motor por evaluación.
     Optional<Evaluacion> buscarPorIdParaActualizar(Long idEvaluacion);
 
     void iniciarSubprueba(EvaluacionSubprueba subprueba);

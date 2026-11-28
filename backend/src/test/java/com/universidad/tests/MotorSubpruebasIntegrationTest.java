@@ -107,7 +107,7 @@ class MotorSubpruebasIntegrationTest {
                     em.persist(test);
                     idTest = test.getIdTest();
                     var seleccion =
-                            new SubpruebaJpaEntity(test, "SUB", "SelecciÃ³n ficticia", null);
+                            new SubpruebaJpaEntity(test, "SUB", "Selección ficticia", null);
                     var fv = new SubpruebaJpaEntity(test, "FV", "Fluidez ficticia", null);
                     em.persist(seleccion);
                     em.persist(fv);
@@ -505,7 +505,7 @@ class MotorSubpruebasIntegrationTest {
                             pregunta,
                             letras[i],
                             i + 1,
-                            "OpciÃ³n ficticia",
+                            "Opción ficticia",
                             "/recursos/v1/" + letras[i] + ".png"));
         }
         return pregunta.getIdPregunta();

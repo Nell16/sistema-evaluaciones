@@ -1,5 +1,15 @@
 # cierre local de integración bfa
 
+## revisión del 28 de noviembre de 2026
+
+se atendieron las observaciones de #222 y #227: recálculo desde respuestas, clave y asignación normativa persistidas en postgres, bearer emitido por el endpoint e14 en los fixtures y por http real en la prueba de concurrencia, y comprobación exacta de `REVISION_VIGENTE_CAMBIO` en el 409 perdedor.
+
+compilación limpia posterior: **587 pruebas backend, cero fallos, errores y omisiones**, en una base nueva utf-8 con flyway. el frontend no cambia respecto de las 150 pruebas verificadas al publicar. los recuentos de 586 siguientes conservan la evidencia anterior a esta regresión adicional.
+
+se contrastaron las migraciones de main `1ab2f32` y los archivos paginados de 72 prs abiertos. 261000 solo aparece en #221 y 261010 solo en #229. la validación de custodia quedó registrada en [#221](https://github.com/Nell16/sistema-evaluaciones/pull/221#issuecomment-7242458322) y [#229](https://github.com/Nell16/sistema-evaluaciones/pull/229#issuecomment-7242458634), referida al contenido sql y no a una aprobación del propio código.
+
+siguen pendientes la integración de las bases en orden, el retarget a main, el ci del sha definitivo y testing independiente. las pruebas locales y la custodia no sustituyen esos requisitos.
+
 base verificada: main `697c3bb7718ee0ad7deb3960ac945ff22cce3e9d`. la entrega está preparada localmente; todavía no acredita fusión, despliegue ni testing independiente.
 
 ## resultado

@@ -2,6 +2,7 @@ package com.universidad.tests.controller;
 
 import com.universidad.tests.application.service.AgregarPreguntaVersionadaService.PreguntaDuplicadaException;
 import com.universidad.tests.application.service.VersionFormularioService.VersionDuplicadaException;
+import com.universidad.tests.domain.exception.TestNoEncontradoException;
 import com.universidad.tests.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -31,6 +32,13 @@ public class VersionadoErrorHandler {
     public ResponseEntity<ErrorResponse> solicitudInvalida(
             Exception error, HttpServletRequest request) {
         return responder(HttpStatus.BAD_REQUEST, "SOLICITUD_INVALIDA", error, request);
+    }
+
+    // E25: el test de la ruta no existe (contrato: 404 TEST_NO_ENCONTRADO).
+    @ExceptionHandler(TestNoEncontradoException.class)
+    public ResponseEntity<ErrorResponse> testNoEncontrado(
+            Exception error, HttpServletRequest request) {
+        return responder(HttpStatus.NOT_FOUND, "TEST_NO_ENCONTRADO", error, request);
     }
 
     @ExceptionHandler(NoSuchElementException.class)

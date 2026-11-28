@@ -46,6 +46,31 @@ class PublicacionBfaConcurrenciaIntegrationTest extends DatosPublicacionBfaInteg
         jdbc.execute("drop schema " + ESQUEMA + " cascade");
     }
 
+    @Override
+    String iniciarSesionProfesional(String correo) throws Exception {
+        var respuesta =
+                http.send(
+                        HttpRequest.newBuilder(
+                                        URI.create(
+                                                "http://127.0.0.1:"
+                                                        + puerto
+                                                        + "/api/v1/auth/sesion"))
+                                .timeout(Duration.ofSeconds(30))
+                                .header("Content-Type", "application/json")
+                                .POST(
+                                        HttpRequest.BodyPublishers.ofString(
+                                                json.writeValueAsString(
+                                                        java.util.Map.of(
+                                                                "correo",
+                                                                correo,
+                                                                "contrasena",
+                                                                "ficticia-publicacion"))))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+        assertThat(respuesta.statusCode()).isEqualTo(200);
+        return json.readTree(respuesta.body()).get("token").asText();
+    }
+
     HttpResponse<String> pedir(String metodo, String ruta, String cuerpo) throws Exception {
         return http.send(
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + ruta))
@@ -120,6 +145,10 @@ class PublicacionBfaConcurrenciaIntegrationTest extends DatosPublicacionBfaInteg
         assertThat(carrera)
                 .extracting(HttpResponse::statusCode)
                 .containsExactlyInAnyOrder(200, 409);
+        var perdedora =
+                carrera.stream().filter(r -> r.statusCode() == 409).findFirst().orElseThrow();
+        assertThat(json.readTree(perdedora.body()).get("codigo").asText())
+                .isEqualTo("REVISION_VIGENTE_CAMBIO");
         long vigente =
                 jdbc.queryForObject(
                         "select referencia_revision_vigente from resultado where id_evaluacion=?",

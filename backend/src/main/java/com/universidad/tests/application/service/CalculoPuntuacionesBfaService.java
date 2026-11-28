@@ -1,5 +1,6 @@
 package com.universidad.tests.application.service;
 
+import com.universidad.tests.application.evaluator.bfa.CalificadorSeleccionBfa;
 import com.universidad.tests.application.evaluator.bfa.CalificadorVerbalBfa;
 import com.universidad.tests.application.evaluator.bfa.RespuestaSeleccionBfa;
 import com.universidad.tests.domain.port.InsumosCalificacionBfaPort;
@@ -37,13 +38,26 @@ public class CalculoPuntuacionesBfaService {
                                                                         r.pregunta(), r.opcion()))
                                                 .toList();
                                 int aciertos =
-                                        calificador
-                                                .calificar(
-                                                        bloque.codigo(),
-                                                        respuestas,
-                                                        bloque.clave(),
-                                                        bloque.opciones())
-                                                .aciertos();
+                                        switch (bloque.codigo()) {
+                                            case "VOC1", "VOC2", "CV" ->
+                                                    calificador
+                                                            .calificar(
+                                                                    bloque.codigo(),
+                                                                    respuestas,
+                                                                    bloque.clave(),
+                                                                    bloque.opciones())
+                                                            .aciertos();
+                                            case "R1", "R2" ->
+                                                    new CalificadorSeleccionBfa()
+                                                            .calificarConOpciones(
+                                                                    respuestas,
+                                                                    bloque.clave(),
+                                                                    bloque.opciones())
+                                                            .aciertos();
+                                            default ->
+                                                    throw new IllegalStateException(
+                                                            "Bloque BFA sin calificador soportado");
+                                        };
                                 if (puntuaciones.put(bloque.codigo(), aciertos) != null)
                                     throw new IllegalStateException("Bloque BFA duplicado");
                             }

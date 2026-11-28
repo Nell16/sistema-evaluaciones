@@ -164,4 +164,41 @@ class RevisionBfaPersistenciaIntegrationTest {
                                 uno.idRevision()))
                 .isZero();
     }
+
+    @Test
+    void seleccionaLaImplementacionAprobadaSinCambiarLasReglasExistentes() {
+        assertThat(revisiones.resolverRegla(resultado, "R").implementacion())
+                .isEqualTo("bfa-verbal-v1");
+        jdbc.update(
+                "insert into regla_calificacion(id_version_formulario,version,estado,referencia_especificacion,evidencia_aprobacion,referencia_implementacion) values (?,'R2','APROBADA','ficticia','ficticia','bfa-verbal-razonamiento-v2')",
+                version);
+        assertThat(revisiones.resolverRegla(resultado, "R2").implementacion())
+                .isEqualTo("bfa-verbal-razonamiento-v2");
+        assertThatThrownBy(() -> revisiones.resolverRegla(resultado, null))
+                .isInstanceOf(RevisionBfaException.class);
+        var revision =
+                revisiones.guardarNueva(
+                        new RevisionResultado(
+                                null,
+                                resultado,
+                                1,
+                                "ficticia",
+                                "R2",
+                                null,
+                                null,
+                                "nueva",
+                                cuenta,
+                                Instant.now()));
+        assertThat(revision.versionReglas()).isEqualTo("R2");
+    }
+
+    @Test
+    void implementacionDesconocidaNoSeSeleccionaAunqueEsteAprobada() {
+        jdbc.update(
+                "update regla_calificacion set referencia_implementacion='desconocida' where id_version_formulario=?",
+                version);
+        assertThatThrownBy(() -> revisiones.resolverRegla(resultado, "R"))
+                .isInstanceOf(RevisionBfaException.class);
+        assertThatThrownBy(() -> nueva("desconocida")).isInstanceOf(RevisionBfaException.class);
+    }
 }

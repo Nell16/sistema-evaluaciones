@@ -55,7 +55,7 @@ public class InsumosCalificacionBfaJdbcAdapter implements InsumosCalificacionBfa
                 join subprueba s using(id_subprueba) join version_formulario v using(id_version_formulario)
                 where es.id_evaluacion=? and es.estado='CERRADA' and c.id_version_formulario=?
                   and s.id_test=v.id_test and s.codigo=es.codigo and c.tipo_respuesta='SELECCION'
-                  and es.codigo in ('VOC1','VOC2','CV') order by es.orden
+                  and es.codigo in ('VOC1','VOC2','CV','R1','R2') order by es.orden
                 """,
                         id,
                         version);

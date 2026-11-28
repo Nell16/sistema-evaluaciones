@@ -14,6 +14,49 @@ import java.util.Objects;
  */
 public final class CalificadorSeleccionBfa {
 
+    /** Valida las referencias del catálogo aplicado antes de contar respuestas. */
+    public ConteoBloqueBfa calificarConOpciones(
+            Collection<RespuestaSeleccionBfa> respuestas,
+            Map<Long, Long> clave,
+            Collection<com.universidad.tests.domain.model.OpcionRespuesta> opciones) {
+        Objects.requireNonNull(clave, "clave es obligatoria");
+        Objects.requireNonNull(respuestas, "respuestas es obligatorio");
+        Objects.requireNonNull(opciones, "opciones es obligatorio");
+        Map<Long, java.util.Set<Long>> catalogo = new HashMap<>();
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        Map<Long, java.util.Set<String>> codigos = new HashMap<>();
+        for (var opcion : opciones) {
+            Objects.requireNonNull(opcion, "Una opción del catálogo es nula");
+            if (opcion.getIdOpcion() == null
+                    || !clave.containsKey(opcion.getIdPregunta())
+                    || !ids.add(opcion.getIdOpcion())
+                    || !codigos.computeIfAbsent(
+                                    opcion.getIdPregunta(), k -> new java.util.HashSet<>())
+                            .add(opcion.getCodigo())) {
+                throw new IllegalArgumentException(
+                        "El catálogo contiene opciones ajenas o duplicadas");
+            }
+            catalogo.computeIfAbsent(opcion.getIdPregunta(), k -> new java.util.HashSet<>())
+                    .add(opcion.getIdOpcion());
+        }
+        for (var entrada : clave.entrySet()) {
+            var permitidas = catalogo.get(entrada.getKey());
+            if (permitidas == null
+                    || entrada.getValue() == null
+                    || !permitidas.contains(entrada.getValue()))
+                throw new IllegalArgumentException("La clave no corresponde al catálogo aplicado");
+        }
+        for (var respuesta : respuestas) {
+            Objects.requireNonNull(respuesta, "Una respuesta es nula");
+            var permitidas = catalogo.get(respuesta.idPregunta());
+            if (permitidas == null
+                    || (respuesta.idOpcion() != null && !permitidas.contains(respuesta.idOpcion())))
+                throw new IllegalArgumentException(
+                        "La respuesta no pertenece a las opciones de su pregunta");
+        }
+        return calificar(respuestas, clave);
+    }
+
     /**
      * Califica un bloque.
      *

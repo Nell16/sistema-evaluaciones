@@ -103,4 +103,50 @@ class CalculoRevisionBfaServiceTest {
         assertThatThrownBy(() -> servicio.preparar(10L, 20L, "ficticia", null, null))
                 .isInstanceOf(RevisionBfaException.class);
     }
+
+    @Test
+    void reglasVerbalesNoIncorporanRazonamientoNiOtrasFamiliasSilenciosamente() {
+        when(entradas.calcular(10L, 20L))
+                .thenReturn(
+                        Optional.of(
+                                new CalculoPuntuacionesBfaService.Calculo(
+                                        Map.of("VOC1", 0, "VOC2", 1, "R1", 2, "R2", 3, "N1", 99),
+                                        7L)));
+        var calculo = servicio.preparar(10L, 20L, "ficticia", null, null);
+        assertThat(calculo.factores())
+                .filteredOn(f -> java.util.Set.of("R1", "R2", "RT", "N1").contains(f.codigo()))
+                .allSatisfy(f -> assertThat(f.puntuacionDirecta()).isNull());
+    }
+
+    @Test
+    void implementacionAmpliadaSoloHabilitaLasFamiliasSoportadas() {
+        when(entradas.calcular(10L, 20L))
+                .thenReturn(
+                        Optional.of(
+                                new CalculoPuntuacionesBfaService.Calculo(
+                                        Map.of("VOC1", 0, "VOC2", 1, "R1", 2, "R2", 3, "N1", 99),
+                                        7L)));
+        var calculo =
+                servicio.preparar(
+                        10L,
+                        20L,
+                        "ficticia",
+                        null,
+                        null,
+                        com.universidad.tests.domain.port.PreparacionRevisionBfaPort
+                                .IMPLEMENTACION_RAZONAMIENTO);
+        assertThat(calculo.factores())
+                .filteredOn(f -> f.codigo().equals("RT"))
+                .extracting(f -> f.puntuacionDirecta())
+                .containsExactly(5);
+        assertThat(calculo.factores())
+                .filteredOn(f -> f.codigo().equals("N1"))
+                .allSatisfy(f -> assertThat(f.puntuacionDirecta()).isNull());
+    }
+
+    @Test
+    void rechazaImplementacionesQueNoConoce() {
+        assertThatThrownBy(() -> servicio.preparar(10L, 20L, "ficticia", null, null, "inventada"))
+                .isInstanceOf(RevisionBfaException.class);
+    }
 }

@@ -23,6 +23,24 @@ public class CalculoRevisionBfaService implements PreparacionRevisionBfaPort {
 
     public Calculo preparar(
             Long evaluacion, Long version, String reglas, Long clavePedida, Long baremoPedido) {
+        return preparar(evaluacion, version, reglas, clavePedida, baremoPedido, IMPLEMENTACION);
+    }
+
+    @Override
+    public Calculo preparar(
+            Long evaluacion,
+            Long version,
+            String reglas,
+            Long clavePedida,
+            Long baremoPedido,
+            String implementacion) {
+        if (!IMPLEMENTACION.equals(implementacion)
+                && !IMPLEMENTACION_RAZONAMIENTO.equals(implementacion))
+            throw invalida("La implementación solicitada no está soportada.");
+        var permitidas =
+                IMPLEMENTACION.equals(implementacion)
+                        ? java.util.Set.of("VOC1", "VOC2", "CV")
+                        : java.util.Set.of("VOC1", "VOC2", "CV", "R1", "R2");
         var entradas =
                 puntuaciones
                         .calcular(evaluacion, version)
@@ -32,7 +50,9 @@ public class CalculoRevisionBfaService implements PreparacionRevisionBfaPort {
         Map<String, Integer> insumos = new LinkedHashMap<>();
         for (String codigo :
                 List.of("VOC1", "VOC2", "CV", "S1", "S2", "R1", "R2", "N1", "N2", "FV"))
-            insumos.put(codigo, entradas.puntuaciones().get(codigo));
+            insumos.put(
+                    codigo,
+                    permitidas.contains(codigo) ? entradas.puntuaciones().get(codigo) : null);
         var calculados = new BfaTestEvaluator().consolidar(evaluacion, version, insumos).factores();
         Map<String, Integer> directas = new LinkedHashMap<>();
         calculados.forEach((codigo, factor) -> directas.put(codigo, factor.puntuacionDirecta()));

@@ -14,6 +14,19 @@ public interface RevisionResultadoRepository {
 
     String resolverReglas(Long idResultado, String versionPedida);
 
+    default ReglaAplicable resolverRegla(Long resultado, String versionPedida) {
+        return new ReglaAplicable(
+                resolverReglas(resultado, versionPedida),
+                com.universidad.tests.domain.port.PreparacionRevisionBfaPort.IMPLEMENTACION);
+    }
+
+    record ReglaAplicable(String version, String implementacion) {
+        public ReglaAplicable {
+            java.util.Objects.requireNonNull(version);
+            java.util.Objects.requireNonNull(implementacion);
+        }
+    }
+
     boolean estaValidada(Long idRevision);
 
     void guardarFactores(

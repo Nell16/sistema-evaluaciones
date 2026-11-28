@@ -162,17 +162,19 @@ public class RevisionResultadoBfaService {
 
         // Si no se indican versiones, se parte de las de la última revisión.
         var previa = revisiones.buscarUltima(resultado.idResultado());
-        var reglas =
-                revisiones.resolverReglas(
+        var regla =
+                revisiones.resolverRegla(
                         resultado.idResultado(),
                         elegir(solicitud.versionReglas(), previa, r -> r.versionReglas()));
+        var reglas = regla.version();
         var calculo =
                 preparacion.preparar(
                         evaluacionId,
                         resultado.versionFormularioId(),
                         reglas,
                         solicitud.idClave(),
-                        solicitud.idBaremo());
+                        solicitud.idBaremo(),
+                        regla.implementacion());
         var nueva =
                 revisiones.guardarNueva(
                         new RevisionResultado(

@@ -83,7 +83,7 @@ public class RevisionResultadoBfaPersistenceAdapter
             SELECT g.id_regla_calificacion FROM resultado r JOIN evaluacion e USING(id_evaluacion)
             JOIN test t USING(id_test) JOIN regla_calificacion g ON g.id_version_formulario=e.id_version_formulario
             WHERE r.id_resultado=:r AND t.codigo='BFA' AND g.version=:version AND g.estado='APROBADA'
-              AND nullif(btrim(g.evidencia_aprobacion),'') IS NOT NULL AND g.referencia_implementacion=:implementacion
+              AND nullif(btrim(g.evidencia_aprobacion),'') IS NOT NULL AND g.referencia_implementacion in (:implementacion,:implementacionRazonamiento)
             """)
                         .param("r", revision.idResultado())
                         .param("version", revision.versionReglas())
@@ -91,6 +91,10 @@ public class RevisionResultadoBfaPersistenceAdapter
                                 "implementacion",
                                 com.universidad.tests.domain.port.PreparacionRevisionBfaPort
                                         .IMPLEMENTACION)
+                        .param(
+                                "implementacionRazonamiento",
+                                com.universidad.tests.domain.port.PreparacionRevisionBfaPort
+                                        .IMPLEMENTACION_RAZONAMIENTO)
                         .query(Long.class)
                         .optional()
                         .orElseThrow(
@@ -199,14 +203,19 @@ public class RevisionResultadoBfaPersistenceAdapter
 
     @Override
     public String resolverReglas(Long resultado, String versionPedida) {
+        return resolverRegla(resultado, versionPedida).version();
+    }
+
+    @Override
+    public ReglaAplicable resolverRegla(Long resultado, String versionPedida) {
         var versiones =
                 jdbc.sql(
                                 """
-            select g.version from resultado r join evaluacion e using(id_evaluacion)
+            select g.version,g.referencia_implementacion from resultado r join evaluacion e using(id_evaluacion)
             join test t using(id_test) join regla_calificacion g on g.id_version_formulario=e.id_version_formulario
             where r.id_resultado=:resultado and t.codigo='BFA' and g.estado='APROBADA'
               and nullif(btrim(g.evidencia_aprobacion),'') is not null
-              and g.referencia_implementacion=:implementacion
+              and g.referencia_implementacion in (:implementacion,:implementacionRazonamiento)
               and (cast(:version as text) is null or g.version=:version)
             """)
                         .param("resultado", resultado)
@@ -215,7 +224,11 @@ public class RevisionResultadoBfaPersistenceAdapter
                                 "implementacion",
                                 com.universidad.tests.domain.port.PreparacionRevisionBfaPort
                                         .IMPLEMENTACION)
-                        .query(String.class)
+                        .param(
+                                "implementacionRazonamiento",
+                                com.universidad.tests.domain.port.PreparacionRevisionBfaPort
+                                        .IMPLEMENTACION_RAZONAMIENTO)
+                        .query((rs, n) -> new ReglaAplicable(rs.getString(1), rs.getString(2)))
                         .list();
         if (versiones.size() != 1)
             throw new com.universidad.tests.domain.exception.bfa.RevisionBfaException(

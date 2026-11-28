@@ -1,40 +1,70 @@
-# Sistema Integrado de Evaluaciones 
+# sistema integrado de evaluaciones
 
-> **Alcance actual: solo configuración y estructura.** No incluye endpoints de negocio, cuestionarios, fórmulas, entidades, tablas de evaluación, autenticación ni reportes. La única clase Java es el punto de arranque de Spring Boot; el único componente React es una pantalla de bienvenida.
+aplicación de evaluaciones con backend spring boot, frontend react y base de datos postgresql. el repositorio incluye autenticación, permisos, sujetos, períodos, versiones de formularios, ejecución de evaluaciones y consulta autorizada de resultados.
 
-## Tecnologías solicitadas
+## estado verificable
 
-- **Backend:** Spring Boot 3.5.16 con Java **17** y Maven.
-- **Frontend:** React web (no React Native), TypeScript y Vite como herramientas de arranque.
-- **Base de datos:** PostgreSQL 17; **Flyway** preparado para migraciones futuras (todavía no hay tablas de negocio).
-- **Colaboración:** un solo repositorio público de GitHub, ramas, pull requests y comprobaciones de compilación.
+el código integrado en `main` es la referencia de funcionalidad disponible. un contrato en openapi, una pantalla de vista previa o un pr abierto no certifican una función terminada ni desplegada.
 
-**Nota terminológica:** Flyweight es un patrón de diseño; Flyway es la herramienta de migraciones de PostgreSQL mencionada en los documentos. Aquí no se implementa el patrón Flyweight.
-
-## Estructura
-
-| Ruta | Propósito | Estado |
+| área | implementación integrada | límite de aceptación |
 | --- | --- | --- |
-| `backend/` | Proyecto Maven, arranque de Spring Boot y paquetes separados por capas | Esqueleto |
-| `frontend/` | Proyecto React web con un componente de bienvenida y carpetas por módulos | Esqueleto |
-| `database/migrations/` | Lugar reservado para SQL versionado con Flyway | Vacío |
-| `docs/` | Requisitos, reglas, contratos, modelo, diagramas y traspaso entre equipos | Plantillas y referencias |
-| `tests/` | Espacio para futuros casos end-to-end | Vacío |
-| `.github/` | GitHub Actions, plantillas de issues y pull requests | Configurado |
-| `compose.yaml` | PostgreSQL local reproducible | Configurado |
-| `.env.example` | Ejemplo de variables locales, sin datos reales | Configurado |
+| acceso | registro, sesión bearer, recuperación y autorización | configurar el entorno y validar permisos con cuentas ficticias |
+| administración | sujetos, períodos, catálogo y versiones de formularios | publicar únicamente contenido autorizado y validado |
+| evaluaciones | creación, inicio, bloques y persistencia de respuestas | verificar cada familia y sus dependencias en el contrato |
+| resultados | consulta e9 con audiencia y revisión publicada | no equivale a cálculo completo ni a validación clínica |
+| integración bfa | contratos, calificadores y pruebas por capas | e8 y revisión e10–e12 tienen entregas pendientes de integración; consultar sus prs |
 
-## Iniciar el esqueleto desde IntelliJ IDEA
+no se distribuyen baremos oficiales ni reactivos reales. una puntuación sin datos o reglas aprobadas debe conservar su condición de no calculable. las vistas con datos simulados no sustituyen las pruebas contra la api real.
 
-1. Clonar el repositorio y abrir la **raíz completa** en IntelliJ IDEA.
-2. Tener instalados JDK 17, Node.js 22, npm y Docker (o PostgreSQL 17).
-3. Ejecutar `docker compose up -d db` desde la raíz.
-4. Ejecutar `mvn -f backend/pom.xml spring-boot:run` para iniciar Spring Boot en `localhost:8080`.
-5. Ejecutar `cd frontend`, después `npm ci` y `npm run dev` para abrir React en `localhost:5173`.
+## tecnologías
 
-El backend **no expone endpoints de evaluación**; solo puede exponer el estado técnico de salud de Spring Boot Actuator. El frontend únicamente muestra que la estructura fue preparada.
+- backend: java 17, spring boot 3.5.16 y maven.
+- frontend: react, typescript, vite y node.js 22.12 o posterior.
+- datos: postgresql 17 y migraciones flyway en `database/migrations/`.
+- calidad: junit, pruebas de integración con postgres, vitest, eslint, prettier y spotless.
 
-## Comprobaciones técnicas
+## estructura
+
+| ruta | propósito |
+| --- | --- |
+| `backend/` | dominio, casos de uso, controladores, persistencia y pruebas java |
+| `frontend/` | pantallas, servicios de api y pruebas de componentes y servicios |
+| `database/migrations/` | esquema sql versionado que instala flyway |
+| `docs/api/openapi.yaml` | contrato de api acordado |
+| `docs/pruebas/` | casos y plan de pruebas |
+| `docs/evidencias/` | evidencias con alcance y limitaciones de cada entrega |
+| `.github/` | flujos de ci, reglas y plantillas de revisión |
+| `compose.yaml` | postgres local con volumen persistente |
+| `.env.example` | variables de desarrollo sin credenciales de producción |
+
+## ejecutar en desarrollo
+
+desde la raíz, con java 17, maven, node.js y docker instalados:
+
+```bash
+cp .env.example .env
+set -a
+source .env
+set +a
+docker compose up -d db
+mvn -f backend/pom.xml spring-boot:run
+```
+
+el backend escucha en `http://localhost:8080`; flyway instala las migraciones y jpa valida el esquema. el archivo `.env` no se carga automáticamente al ejecutar maven: las variables deben estar exportadas en esa terminal. nunca apuntar las pruebas a una base de datos de producción.
+
+en otra terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+vite sirve el frontend en `http://localhost:5173` y envía `/api` al backend en el puerto 8080. para consumir la api real, configurar `VITE_USAR_MOCKS=false` y reiniciar vite. las vistas de demostración siguen siendo evidencia de interfaz, no de integración.
+
+## verificar cambios
+
+con postgres de pruebas disponible y sus variables exportadas:
 
 ```bash
 mvn -f backend/pom.xml verify
@@ -43,10 +73,11 @@ npm ci
 npm run lint
 npm run format:check
 npm run typecheck
+npm test
 npm run build
 ```
 
-GitHub Actions valida la compilación del esqueleto. Cuando se desarrollen funcionalidades, se agregarán pruebas y criterios de aceptación.
+las pruebas de postgres requieren una base desechable. ci valida reglas del repositorio, backend y frontend; la aceptación funcional requiere además evidencia sobre el sha final y revisión independiente.
 
 ## Formato de código
 
@@ -94,4 +125,4 @@ Consultar la [guía operativa de GitHub y ClickUp](docs/equipos/CONFIGURACION-GI
 4. Seguir `docs/equipos/FLUJO.md` y `CONTRIBUTING.md` para ramas, issues, revisión y traspasos.
 5. No subir datos personales ni pruebas psicológicas reales. Ver `SECURITY.md`.
 
-Los cinco tipos de evaluación citados en el plan son **módulos futuros**, no funcionalidades implementadas. Los documentos y diagramas se preservan como material de referencia.
+los cinco tipos de evaluación del plan tienen avances distintos. comprobar su implementación y evidencia por módulo antes de declararlos completos; los documentos y diagramas describen el alcance acordado, no una certificación de entrega.

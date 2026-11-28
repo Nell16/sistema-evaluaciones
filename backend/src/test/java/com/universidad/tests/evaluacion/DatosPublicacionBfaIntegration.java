@@ -54,8 +54,7 @@ abstract class DatosPublicacionBfaIntegration extends DatosCalculoBfaIntegration
                                 EstadoCuenta.ACTIVA,
                                 Set.of(Rol.PSICOLOGO)));
         cuentaProfesional = cuenta.getIdCuenta();
-        profesional =
-                auth.abrirSesion(cuenta.getCorreo(), "ficticia-publicacion".toCharArray()).token();
+        profesional = iniciarSesionProfesional(cuenta.getCorreo());
         jdbc.update(
                 "insert into cuenta_sujeto_asignado(id_cuenta,id_sujeto) select ?,id_sujeto from evaluacion where id_evaluacion=?",
                 cuentaProfesional,
@@ -75,6 +74,25 @@ abstract class DatosPublicacionBfaIntegration extends DatosCalculoBfaIntegration
                 "insert into asignacion_baremo_bfa(id_baremo,id_version_formulario,version_reglas,estado,evidencia_aprobacion) values (?,?,'R-FICTICIA','APROBADO','ficticia')",
                 baremo,
                 version);
+    }
+
+    String iniciarSesionProfesional(String correo) throws Exception {
+        var respuesta =
+                mvc.perform(
+                                post("/api/v1/auth/sesion")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                json.writeValueAsString(
+                                                        java.util.Map.of(
+                                                                "correo",
+                                                                correo,
+                                                                "contrasena",
+                                                                "ficticia-publicacion"))))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        return json.readTree(respuesta).get("token").asText();
     }
 
     String base() {

@@ -31,7 +31,7 @@ abstract class DatosCalculoBfaIntegration {
     String token;
 
     @BeforeEach
-    void preparar() {
+    void preparar() throws Exception {
         var cuenta =
                 cuentas.guardar(
                         new Cuenta(
@@ -42,7 +42,28 @@ abstract class DatosCalculoBfaIntegration {
                                 "Ficticia",
                                 EstadoCuenta.ACTIVA,
                                 Set.of(Rol.SUJETO)));
-        token = auth.abrirSesion(cuenta.getCorreo(), "ficticia-calculo-bfa".toCharArray()).token();
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var inicio =
+                mvc.perform(
+                                org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                                        .post("/api/v1/auth/sesion")
+                                        .contentType(
+                                                org.springframework.http.MediaType.APPLICATION_JSON)
+                                        .content(
+                                                mapper.writeValueAsString(
+                                                        java.util.Map.of(
+                                                                "correo",
+                                                                cuenta.getCorreo(),
+                                                                "contrasena",
+                                                                "ficticia-calculo-bfa"))))
+                        .andExpect(
+                                org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                                        .status()
+                                        .isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        token = mapper.readTree(inicio).get("token").asText();
         long test =
                 jdbc.queryForObject(
                         "insert into test(codigo,nombre) values ('BFA','Test ficticio') returning id_test",

@@ -1,0 +1,1246 @@
+{
+  "info": {
+    "_postman_id": "6f1d3c2a-7b44-4d0e-9a51-def000000047",
+    "name": "DEFENSA — Sistema Integrado de Evaluaciones",
+    "description": "Recorrido corto para la defensa final contra la API desplegada. Ejecutar en orden (Run collection) con el entorno «defensa». Antes: poner la contraseña demo en el «current value» de {{contrasena}} y el id de un sujeto asignado al coordinador en {{sujeto_asignado_id}} (ver tests/api/README.md). Nunca se guardan contraseñas ni tokens en la colección.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 Salud",
+      "description": "El servicio desplegado responde desde otro equipo.",
+      "item": [
+        {
+          "name": "Salud del servicio → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/actuator/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": "Spring Boot Actuator. Solo comprueba que el backend y su conexión estén arriba; no prueba negocio.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 Acceso (E14)",
+      "description": "Autenticación por token Bearer. Muestra 400, 401 y 200.",
+      "item": [
+        {
+          "name": "E14 sin datos → 400 SOLICITUD_INVALIDA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "Bean Validation rechaza el cuerpo vacío. La respuesta trae detalles por campo.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('codigo = SOLICITUD_INVALIDA', () => pm.expect(pm.response.json().codigo).to.eql('SOLICITUD_INVALIDA'));",
+                  "pm.test('detalles por campo', () => pm.expect(pm.response.json().detalles).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E14 contraseña incorrecta → 401 CREDENCIALES_INVALIDAS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "Credenciales mal escritas: 401 sin revelar si el correo existe.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_coordinador}}\",\n  \"contrasena\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('codigo = CREDENCIALES_INVALIDAS', () => pm.expect(pm.response.json().codigo).to.eql('CREDENCIALES_INVALIDAS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E1 sin token → 401 NO_AUTENTICADO",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tests"
+              ]
+            },
+            "description": "Toda ruta /api/v1 exige Authorization: Bearer, salvo registro, sesión y recuperación.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('codigo = NO_AUTENTICADO', () => pm.expect(pm.response.json().codigo).to.eql('NO_AUTENTICADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E14 sesión del COORDINADOR → 200 (guarda token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "Abre sesión con la cuenta demo coordinador@ejemplo.test. La contraseña va solo en el «current value» del entorno. Guarda {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_coordinador}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json();",
+                  "pm.test('trae token y expiraEn', () => { pm.expect(s.token).to.be.a('string').and.not.empty; pm.expect(s).to.have.property('expiraEn'); });",
+                  "pm.environment.set('token', s.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Catálogo (E1, E2)",
+      "description": "Lectura de datos guardados en PostgreSQL (tablas test, subprueba, version_formulario).",
+      "item": [
+        {
+          "name": "E1 catálogo de tests → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tests"
+              ]
+            },
+            "description": "Lista los tests disponibles. Guarda {{test_id}} del test BFA.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const bfa = pm.response.json().find((t) => t.codigo === 'BFA') || pm.response.json()[0];",
+                  "pm.test('hay un test en el catálogo', () => pm.expect(bfa).to.be.an('object'));",
+                  "if (bfa) pm.collectionVariables.set('test_id', bfa.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2 detalle del test → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tests/{{test_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tests",
+                "{{test_id}}"
+              ]
+            },
+            "description": "Trae la versión publicada y sus subpruebas. Guarda {{version_id}}.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('trae versionFormularioId y subpruebas', () => { pm.expect(j.versionFormularioId).to.be.a('number'); pm.expect(j.subpruebas).to.be.an('array').that.is.not.empty; });",
+                  "pm.collectionVariables.set('version_id', j.versionFormularioId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E2 test inexistente → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tests/999999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tests",
+                "999999999"
+              ]
+            },
+            "description": "Recurso que no existe: 404 con el cuerpo de error común.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 Gestión (E20, E21, E18, E19)",
+      "description": "Escrituras en PostgreSQL: tablas periodo y sujeto. Muestra 201, 409, 422, 400 y 403.",
+      "item": [
+        {
+          "name": "E20 crear período → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/periodos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "periodos"
+              ]
+            },
+            "description": "Inserta una fila en periodo. Fechas: de ayer a dentro de 60 días, para que esté disponible hoy. Guarda {{periodo_id}}.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{periodo_codigo}}\",\n  \"denominacion\": \"Periodo de la defensa\",\n  \"inicio\": \"{{periodo_inicio}}\",\n  \"fin\": \"{{periodo_fin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);",
+                  "pm.collectionVariables.set('periodo_codigo', 'DEF-' + Date.now());",
+                  "pm.collectionVariables.set('periodo_inicio', d(-1));",
+                  "pm.collectionVariables.set('periodo_fin', d(60));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Location apunta al período', () => pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/periodos/' + j.id));",
+                  "pm.collectionVariables.set('periodo_id', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E20 mismo código → 409 PERIODO_DUPLICADO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/periodos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "periodos"
+              ]
+            },
+            "description": "La restricción UNIQUE de periodo.codigo se traduce a 409.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{periodo_codigo}}\",\n  \"denominacion\": \"Duplicado\",\n  \"inicio\": \"{{periodo_inicio}}\",\n  \"fin\": \"{{periodo_fin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('codigo = PERIODO_DUPLICADO', () => pm.expect(pm.response.json().codigo).to.eql('PERIODO_DUPLICADO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E20 inicio posterior al fin → 422 PERIODO_INVALIDO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/periodos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "periodos"
+              ]
+            },
+            "description": "Regla de negocio: el JSON es válido pero los datos no tienen sentido, por eso 422 y no 400.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"DEF-INV-{{$timestamp}}\",\n  \"denominacion\": \"Invalido\",\n  \"inicio\": \"2027-12-15\",\n  \"fin\": \"2027-08-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+                  "pm.test('codigo = PERIODO_INVALIDO', () => pm.expect(pm.response.json().codigo).to.eql('PERIODO_INVALIDO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E21 períodos disponibles → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/periodos?disponible=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "periodos"
+              ],
+              "query": [
+                {
+                  "key": "disponible",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Lee de periodo. El período recién creado aparece en la lista.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('periodo_id'));",
+                  "pm.test('incluye el período creado', () => pm.expect(pm.response.json().map((p) => p.id)).to.include(id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E18 registrar sujeto → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sujetos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sujetos"
+              ]
+            },
+            "description": "Inserta una fila en sujeto. Guarda {{sujeto_nuevo_id}}.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificadorInstitucional\": \"DEF-{{$timestamp}}\",\n  \"nombres\": \"Persona\",\n  \"apellidos\": \"Ficticia Defensa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('Location apunta al sujeto', () => pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/sujetos/' + j.id));",
+                  "pm.collectionVariables.set('sujeto_nuevo_id', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E18 sin nombres → 400 SOLICITUD_INVALIDA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sujetos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sujetos"
+              ]
+            },
+            "description": "Falta un campo obligatorio.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificadorInstitucional\": \"DEF-X-{{$timestamp}}\",\n  \"apellidos\": \"Sin nombres\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('codigo = SOLICITUD_INVALIDA', () => pm.expect(pm.response.json().codigo).to.eql('SOLICITUD_INVALIDA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E19 sujeto sin asignar → 403 SIN_PERMISO",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sujetos/{{sujeto_nuevo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sujetos",
+                "{{sujeto_nuevo_id}}"
+              ]
+            },
+            "description": "Autorización por asignación: la cuenta solo ve sujetos asignados en cuenta_sujeto_asignado.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('codigo = SIN_PERMISO', () => pm.expect(pm.response.json().codigo).to.eql('SIN_PERMISO'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 Evaluación (E3, E4, E22)",
+      "description": "Flujo principal: crear una evaluación (tablas evaluacion y evaluacion_subprueba). Requiere {{sujeto_asignado_id}} en el entorno.",
+      "item": [
+        {
+          "name": "E3 crear evaluación → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ]
+            },
+            "description": "Crea una evaluación EN_CURSO con VOC1 y VOC2 para el sujeto asignado. Guarda {{evaluacion_id}}.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versionFormularioId\": {{version_id}},\n  \"sujetoId\": {{sujeto_asignado_id}},\n  \"periodoId\": {{periodo_id}},\n  \"subpruebas\": [\n    \"VOC1\",\n    \"VOC2\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('EN_CURSO y con las subpruebas pedidas', () => { pm.expect(j.estado).to.eql('EN_CURSO'); pm.expect(j.subpruebas.map((s) => s.codigo)).to.include.members(['VOC1', 'VOC2']); });",
+                  "pm.test('Location apunta a la evaluación', () => pm.expect(pm.response.headers.get('Location')).to.include('/api/v1/evaluaciones/' + j.id));",
+                  "pm.collectionVariables.set('evaluacion_id', j.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E3 repetir la misma → 409 EVALUACION_EN_CURSO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ]
+            },
+            "description": "El sujeto ya tiene una evaluación abierta de ese test en ese período.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versionFormularioId\": {{version_id}},\n  \"sujetoId\": {{sujeto_asignado_id}},\n  \"periodoId\": {{periodo_id}},\n  \"subpruebas\": [\n    \"VOC1\",\n    \"VOC2\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('codigo = EVALUACION_EN_CURSO', () => pm.expect(pm.response.json().codigo).to.eql('EVALUACION_EN_CURSO'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E4 consultar evaluación → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/{{evaluacion_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                "{{evaluacion_id}}"
+              ]
+            },
+            "description": "Lee la evaluación recién guardada en PostgreSQL.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es la creada', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('evaluacion_id'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E4 inexistente → 404 EVALUACION_NO_ENCONTRADA",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones/999999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones",
+                "999999999"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('codigo = EVALUACION_NO_ENCONTRADA', () => pm.expect(pm.response.json().codigo).to.eql('EVALUACION_NO_ENCONTRADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E22 evaluaciones del sujeto → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/evaluaciones?sujetoId={{sujeto_asignado_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "evaluaciones"
+              ],
+              "query": [
+                {
+                  "key": "sujetoId",
+                  "value": "{{sujeto_asignado_id}}"
+                }
+              ]
+            },
+            "description": "Panel del profesional: lista las evaluaciones autorizadas del sujeto.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const id = Number(pm.collectionVariables.get('evaluacion_id'));",
+                  "pm.test('incluye la evaluación creada', () => pm.expect(pm.response.json().map((e) => e.id)).to.include(id));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 Permisos por rol",
+      "description": "Una cuenta SUJETO no puede crear períodos.",
+      "item": [
+        {
+          "name": "E14 sesión del SUJETO → 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "Guarda {{token_sujeto}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_sujeto}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token_sujeto', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E20 con rol SUJETO → 403 SIN_PERMISO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/periodos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "periodos"
+              ]
+            },
+            "description": "Autenticado (hay token) pero sin permiso PERIODO_CREAR: 403, no 401.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sujeto}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"DEF-403-{{$timestamp}}\",\n  \"denominacion\": \"No permitido\",\n  \"inicio\": \"2027-08-01\",\n  \"fin\": \"2027-12-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('codigo = SIN_PERMISO', () => pm.expect(pm.response.json().codigo).to.eql('SIN_PERMISO'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 Cierre de sesión (E15)",
+      "description": "El token deja de servir después de cerrar la sesión.",
+      "item": [
+        {
+          "name": "E15 cerrar sesión del SUJETO → 204",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/sesion",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "sesion"
+              ]
+            },
+            "description": "204 No Content: éxito sin cuerpo.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sujeto}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E1 con el token cerrado → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tests"
+              ]
+            },
+            "description": "La fila de sesion quedó con cerrada_en; el mismo token ya no autentica.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_sujeto}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "test_id",
+      "value": ""
+    },
+    {
+      "key": "version_id",
+      "value": ""
+    },
+    {
+      "key": "periodo_id",
+      "value": ""
+    },
+    {
+      "key": "periodo_codigo",
+      "value": ""
+    },
+    {
+      "key": "periodo_inicio",
+      "value": ""
+    },
+    {
+      "key": "periodo_fin",
+      "value": ""
+    },
+    {
+      "key": "sujeto_nuevo_id",
+      "value": ""
+    },
+    {
+      "key": "evaluacion_id",
+      "value": ""
+    },
+    {
+      "key": "token_sujeto",
+      "value": ""
+    }
+  ]
+}

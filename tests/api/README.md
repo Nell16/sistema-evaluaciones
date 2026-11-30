@@ -31,3 +31,10 @@ Consulta también [tests/README.md](../README.md) para el flujo completo Desarro
 - `publico.postman_environment.json` (main, puerto 8091) y `release.postman_environment.json` (release, puerto 8092): traen `base_url`, `token`, `correo` y `contrasena` vacíos.
 - La solicitud **E14 Abrir sesión** (carpeta Acceso) guarda el token en `{{token}}` y la colección lo envía como `Authorization: Bearer`.
 - La contraseña de las cuentas demo va **solo** en el «current value» de tu entorno local. Nunca en el «initial value», en un export ni en el repositorio.
+
+## Colección de la defensa final
+
+- `DEFENSA.postman_collection.json` + `defensa.postman_environment.json`: 24 solicitudes en el orden de la demostración (salud → acceso → catálogo → gestión → evaluación → permisos → cierre de sesión), cada una con pruebas del código HTTP y del `codigo` de error.
+- Antes de ejecutar, en el *current value* del entorno: `contrasena` (contraseña demo) y `sujeto_asignado_id` (un sujeto vinculado a `coordinador@ejemplo.test` en `cuenta_sujeto_asignado`). Sin ese sujeto, E3 responde 403 `SIN_PERMISO`.
+- Cada corrida crea un periodo nuevo (`DEF-<marca de tiempo>`), así que E3 se puede repetir con el mismo sujeto.
+- Por consola: `npx newman run tests/api/DEFENSA.postman_collection.json -e tests/api/defensa.postman_environment.json --env-var contrasena=<...> --env-var sujeto_asignado_id=<id>`.

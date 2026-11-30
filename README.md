@@ -1,52 +1,120 @@
-# Sistema Integrado de Evaluaciones 
+# Sistema Integrado de Evaluaciones
 
-> **Alcance actual: solo configuración y estructura.** No incluye endpoints de negocio, cuestionarios, fórmulas, entidades, tablas de evaluación, autenticación ni reportes. La única clase Java es el punto de arranque de Spring Boot; el único componente React es una pantalla de bienvenida.
+Aplicación web para **aplicar y calificar pruebas psicométricas** en la universidad. Hoy la aplicación en papel obliga a cronometrar a mano, transcribir respuestas y calificar con plantillas, con riesgo de errores y sin trazabilidad. El sistema registra a las personas evaluadas (sujetos) y los periodos, crea evaluaciones a partir de una versión publicada del test, controla el tiempo de cada subprueba, guarda las respuestas en PostgreSQL y calcula los resultados. El primer test implementado es el **BFA** (aptitudes); Weill, Thurstone, Allport y Orientación Vocacional están documentados como módulos futuros.
 
-## Tecnologías solicitadas
+## URL de la API
 
-- **Backend:** Spring Boot 3.5.16 con Java **17** y Maven.
-- **Frontend:** React web (no React Native), TypeScript y Vite como herramientas de arranque.
-- **Base de datos:** PostgreSQL 17; **Flyway** preparado para migraciones futuras (todavía no hay tablas de negocio).
-- **Colaboración:** un solo repositorio público de GitHub, ramas, pull requests y comprobaciones de compilación.
-
-**Nota terminológica:** Flyweight es un patrón de diseño; Flyway es la herramienta de migraciones de PostgreSQL mencionada en los documentos. Aquí no se implementa el patrón Flyweight.
-
-## Estructura
-
-| Ruta | Propósito | Estado |
+| Entorno | URL | Uso |
 | --- | --- | --- |
-| `backend/` | Proyecto Maven, arranque de Spring Boot y paquetes separados por capas | Esqueleto |
-| `frontend/` | Proyecto React web con un componente de bienvenida y carpetas por módulos | Esqueleto |
-| `database/migrations/` | Lugar reservado para SQL versionado con Flyway | Vacío |
-| `docs/` | Requisitos, reglas, contratos, modelo, diagramas y traspaso entre equipos | Plantillas y referencias |
-| `tests/` | Espacio para futuros casos end-to-end | Vacío |
-| `.github/` | GitHub Actions, plantillas de issues y pull requests | Configurado |
-| `compose.yaml` | PostgreSQL local reproducible | Configurado |
-| `.env.example` | Ejemplo de variables locales, sin datos reales | Configurado |
+| main | http://85.239.244.233:8091 | Se redespliega con cada fusión a `main` |
+| release | http://85.239.244.233:8092 | Versión congelada para la defensa (etiqueta `v0.N.0`) |
 
-## Iniciar el esqueleto desde IntelliJ IDEA
+- **Swagger UI:** http://85.239.244.233:8091/swagger-ui/index.html (el selector muestra el contrato escrito y el generado desde el código)
+- **Contrato OpenAPI:** [`docs/api/openapi.yaml`](docs/api/openapi.yaml) · [guía del contrato](docs/api/DOC-05-API.md)
+- **Salud:** http://85.239.244.233:8091/actuator/health
+- **Aplicación React:** la misma URL (`/`); Nginx sirve React y reenvía `/api` al backend, así que la interfaz consume la API desplegada.
 
-1. Clonar el repositorio y abrir la **raíz completa** en IntelliJ IDEA.
-2. Tener instalados JDK 17, Node.js 22, npm y Docker (o PostgreSQL 17).
-3. Ejecutar `docker compose up -d db` desde la raíz.
-4. Ejecutar `mvn -f backend/pom.xml spring-boot:run` para iniciar Spring Boot en `localhost:8080`.
-5. Ejecutar `cd frontend`, después `npm ci` y `npm run dev` para abrir React en `localhost:5173`.
+Todas las rutas `/api/v1` exigen `Authorization: Bearer <token>` salvo E13 (registro), E14 (abrir sesión), E16 y E17 (recuperación). El token se obtiene con `POST /api/v1/auth/sesion`.
 
-El backend **no expone endpoints de evaluación**; solo puede exponer el estado técnico de salud de Spring Boot Actuator. El frontend únicamente muestra que la estructura fue preparada.
+## Tecnologías
 
-## Comprobaciones técnicas
+- **Backend:** Spring Boot 3.5 con Java 17, Maven, Spring Data JPA, Bean Validation y springdoc-openapi.
+- **Base de datos:** PostgreSQL 17 con migraciones **Flyway** en [`database/migrations/`](database/migrations) (21 tablas).
+- **Frontend:** React con TypeScript y Vite, React Router, Vitest.
+- **Despliegue:** Docker Compose en un VPS (PostgreSQL + backend + Nginx) mediante GitHub Actions.
+
+## Qué está implementado
+
+| Área | Endpoints | Estado en `main` |
+| --- | --- | --- |
+| Acceso | E13 registro, E14 abrir sesión, E15 cerrar, E16–E17 recuperación | Backend y frontend |
+| Catálogo | E1 tests, E2 detalle con subpruebas | Backend |
+| Gestión | E18–E23 sujetos y periodos | Backend |
+| Evaluación | E3 crear, E4 consultar, E22 listar | Backend y frontend (inicio y retoma) |
+| Aplicación | E24 instrucciones, E5 iniciar subprueba, E6 preguntas, E7 respuestas, E8 finalizar | Backend; pantallas en revisión (#240) |
+| Resultados | E9 resultados autorizados | Backend y frontend |
+| Administración | E25–E29 versiones, configuración, preguntas, opciones y clave | Backend; pantallas en revisión (#239) |
+
+E10–E12 (revisión de Fluidez Verbal), E30 (baremos) y E31 (publicar versión) están en el contrato, pero todavía no en `main`.
+
+## Modelo de datos
+
+- Diagrama entidad-relación: [`docs/diagramas/modelo-er.png`](docs/diagramas/modelo-er.png) (editable en [`modelo-er.drawio`](docs/diagramas/modelo-er.drawio)).
+- Explicación de tablas, claves y relaciones: [`docs/modelo-datos/DOC-03-MODELO.md`](docs/modelo-datos/DOC-03-MODELO.md).
+- Mapa endpoint → tablas: [`docs/evidencias/DOC-41/README.md`](docs/evidencias/DOC-41/README.md).
+
+Núcleo: `test` → `subprueba`; `version_formulario` → `configuracion_subprueba` → `pregunta` → `opcion_respuesta`; `cuenta` → `cuenta_rol`, `sesion`; `sujeto`, `periodo`; `evaluacion` (sujeto + periodo + versión) → `evaluacion_subprueba` → `respuesta_evaluacion`; `resultado`, `evento_auditoria`. El permiso de una cuenta sobre un sujeto se guarda en `cuenta_sujeto_asignado`.
+
+## Cuentas de demostración
+
+Con el perfil `demo` (`SPRING_PROFILES_ACTIVE=demo`) el backend crea una cuenta ficticia por rol y carga un test BFA ficticio publicado. La contraseña sale de la variable `DEMO_PASSWORD` y no se guarda en el repositorio.
+
+| Correo | Rol |
+| --- | --- |
+| `sujeto@ejemplo.test` | SUJETO |
+| `academico@ejemplo.test` | ACADEMICO |
+| `psicologo@ejemplo.test` | PSICOLOGO |
+| `coordinador@ejemplo.test` | COORDINADOR |
+| `decano@ejemplo.test` | DECANO |
+
+Para crear una evaluación (E3) la cuenta necesita una fila en `cuenta_sujeto_asignado` que la vincule con el sujeto. No hay endpoint para asignar: la asignación la carga el administrador en la base (decisión en [`docs/arquitectura/decision-alcance-evaluaciones.md`](docs/arquitectura/decision-alcance-evaluaciones.md)).
+
+## Ejecutar en local
+
+Requisitos: Docker Desktop. Para desarrollar sin Docker: JDK 17, Maven 3.9, Node.js 22 y PostgreSQL 17.
+
+### Opción A: todo con Docker (igual que el servidor)
 
 ```bash
-mvn -f backend/pom.xml verify
+cp deploy/local.env.example deploy/.env     # editar las contraseñas
+docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
+```
+
+Abre http://localhost:8091 (React), http://localhost:8091/swagger-ui/index.html y http://localhost:8091/actuator/health.
+
+```bash
+docker compose -f deploy/compose.yaml --env-file deploy/.env ps              # estado de los contenedores
+docker compose -f deploy/compose.yaml --env-file deploy/.env logs -f backend # logs del backend (Flyway, peticiones, errores)
+docker compose -f deploy/compose.yaml --env-file deploy/.env exec db psql -U evaluaciones -d evaluaciones
+```
+
+Dentro de `psql`: `\dt` lista las tablas, `\d evaluacion` muestra columnas y claves, y `SELECT * FROM flyway_schema_history;` muestra las migraciones aplicadas.
+
+### Opción B: cada parte por separado (desarrollo)
+
+1. `docker compose up -d db` desde la raíz (PostgreSQL en `localhost:5432`, valores de `.env.example`).
+2. Backend: `SPRING_PROFILES_ACTIVE=demo DEMO_PASSWORD=<elige una> mvn -f backend/pom.xml spring-boot:run` (puerto 8080). Flyway crea las tablas al arrancar.
+3. Frontend: `cd frontend`, `npm ci`, crear `frontend/.env.local` con `VITE_USAR_MOCKS=false` y ejecutar `npm run dev` (puerto 5173; Vite reenvía `/api` a 8080).
+
+## Probar la solución
+
+- **Postman:** importar [`tests/api/DEFENSA.postman_collection.json`](tests/api/DEFENSA.postman_collection.json) y el entorno [`tests/api/defensa.postman_environment.json`](tests/api/defensa.postman_environment.json). Poner la contraseña demo en el *current value* de `contrasena` y el id de un sujeto asignado al coordinador en `sujeto_asignado_id`, y ejecutar la colección en orden. Recorre salud, 400/401, login, catálogo, creación de periodo y sujeto (201, 409, 422, 403), creación y consulta de una evaluación (201, 409, 200, 404), permisos por rol y cierre de sesión (204). La colección completa por módulo está en [`tests/api/BFA.postman_collection.json`](tests/api/BFA.postman_collection.json). Detalles en [`tests/api/README.md`](tests/api/README.md).
+- **Desde la línea de comandos:** `npx newman run tests/api/DEFENSA.postman_collection.json -e tests/api/defensa.postman_environment.json --env-var contrasena=<contraseña> --env-var sujeto_asignado_id=<id>`.
+- **Pruebas automáticas:**
+
+```bash
+mvn -f backend/pom.xml verify      # pruebas unitarias e integración (necesita PostgreSQL) + formato
 cd frontend
 npm ci
 npm run lint
 npm run format:check
 npm run typecheck
+npm test
 npm run build
 ```
 
-GitHub Actions valida la compilación del esqueleto. Cuando se desarrollen funcionalidades, se agregarán pruebas y criterios de aceptación.
+GitHub Actions ejecuta estas comprobaciones en cada Pull Request (check `ci-ok`).
+
+## Estructura
+
+| Ruta | Contenido |
+| --- | --- |
+| `backend/` | API REST en capas: `controller`, `application`, `domain`, `infrastructure` |
+| `frontend/` | Aplicación React por módulos en `src/features/` |
+| `database/migrations/` | Migraciones Flyway versionadas |
+| `deploy/` | Dockerfiles, Compose del servidor y configuración de Nginx |
+| `docs/` | Requisitos, casos de uso, contrato de API, modelo de datos, diagramas y evidencias |
+| `tests/api/` | Colecciones y entornos de Postman |
 
 ## Formato de código
 
@@ -85,13 +153,3 @@ Este formato permite enlazar la actividad a la tarea. **No añadir** `[in review
 No usar directamente el nombre de rama automático de ClickUp sin comprobarlo: la validación de CI exige `tipo/nombre-CODIGO`, con título de PR `[CODIGO] Descripción`. La vinculación se hace mediante el ID en la descripción; no es necesario incluirlo en la rama.
 
 Consultar la [guía operativa de GitHub y ClickUp](docs/equipos/CONFIGURACION-GITHUB.md). La fusión de un PR a `main` puede desencadenar un **despliegue automático** al VPS: no fusionar PRs de prueba sin acuerdo con Integración y el administrador del servidor.
-
-## Antes de comenzar funcionalidades
-
-1. Revisar requisitos y aprobaciones en `docs/requisitos/` y `docs/casos-de-uso/`.
-2. Acordar el modelo de datos en `docs/modelo-datos/` antes de crear migraciones SQL.
-3. Acordar los contratos en `docs/api/` antes de programar controladores o consumo de API.
-4. Seguir `docs/equipos/FLUJO.md` y `CONTRIBUTING.md` para ramas, issues, revisión y traspasos.
-5. No subir datos personales ni pruebas psicológicas reales. Ver `SECURITY.md`.
-
-Los cinco tipos de evaluación citados en el plan son **módulos futuros**, no funcionalidades implementadas. Los documentos y diagramas se preservan como material de referencia.

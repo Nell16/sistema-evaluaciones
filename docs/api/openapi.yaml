@@ -8,6 +8,8 @@ info:
     del documento; los ejemplos usan datos ficticios. Toda operación exige sesión (Bearer, emitida
     por E14) salvo E13, E14, E16 y E17.
 servers:
+  - url: /
+    description: Mismo servidor donde se abre Swagger (URL publicada o localhost)
   - url: http://localhost:8080
     description: Desarrollo
 security:

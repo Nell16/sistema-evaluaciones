@@ -31,6 +31,7 @@
         <resources>
             <resource><directory>src/main/resources</directory></resource>
             <resource><directory>../database/migrations</directory><targetPath>db/migration</targetPath><filtering>false</filtering></resource>
+            <resource><directory>../docs/api</directory><includes><include>openapi.yaml</include></includes><targetPath>static/contrato</targetPath><filtering>false</filtering></resource>
         </resources>
         <plugins>
             <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>

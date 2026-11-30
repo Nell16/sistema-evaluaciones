@@ -17,6 +17,17 @@ spring:
     locations: classpath:db/migration
     out-of-order: true
 
+springdoc:
+  swagger-ui:
+    # GEN-50-FIX: Swagger muestra primero el contrato escrito (docs/api/openapi.yaml), con resumen,
+    # cuerpos y códigos de respuesta por endpoint; el generado por springdoc queda como segunda opción.
+    urls:
+      - name: Contrato (docs/api/openapi.yaml)
+        url: /contrato/openapi.yaml
+      - name: Generado desde el código
+        url: /v3/api-docs
+    urls-primary-name: Contrato (docs/api/openapi.yaml)
+
 management:
   endpoints:
     web:

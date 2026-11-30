@@ -1,6 +1,8 @@
 package com.universidad.tests;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,6 +35,13 @@ class SwaggerSeguridadIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.servers.length()").value(1))
                 .andExpect(jsonPath("$.servers[0].url").value("/"));
+    }
+
+    @Test
+    void elContratoEscritoSePublicaSinToken() throws Exception {
+        mvc.perform(get("/contrato/openapi.yaml"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/api/v1/evaluaciones:")));
     }
 
     @Test

@@ -5,6 +5,7 @@ COPY backend/pom.xml backend/pom.xml
 RUN mvn -B -q -f backend/pom.xml dependency:go-offline
 COPY backend backend
 COPY database database
+COPY docs/api docs/api
 # Las pruebas ya corrieron en el CI del PR.
 RUN mvn -B -q -f backend/pom.xml -DskipTests package
 

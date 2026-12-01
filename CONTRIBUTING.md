@@ -6,9 +6,9 @@ La rama `main` contiene la configuración inicial de Spring Boot, React, Postgre
 
 ## Reglas para los equipos
 
-1. Crear una rama por tarea desde `main` con formato `tipo/nombre-CODIGO`; los tipos válidos son `feature`, `fix`, `docs`, `test` y `chore` (por ejemplo, `docs/nelson-INT-01-CU`).
+1. Crear una rama por tarea desde `main` con formato `tipo/nombre-CODIGO`; los tipos válidos son `feature`, `fix`, `docs`, `test` y `chore` (por ejemplo, `docs/nelson-INT-01-CU`). Para tareas documentales también se admite `docs/nombre-doc-NN` (por ejemplo, `docs/adrian-doc-30`).
 2. No agregar cuestionarios, endpoints, entidades, SQL ni reglas de puntuación sin requisitos, contratos y modelo aprobados.
-3. Abrir PR hacia `main` con título `[CODIGO] Resumen` y referencia `Tarea ClickUp: CODIGO · CU-ID` en la descripción; explicar validaciones y documentación modificada. Agregar `[estado]` al ID de ClickUp solo cuando esté autorizado cambiar el estado de la tarea.
+3. Abrir PR hacia `main` con título `[CODIGO] Resumen` y referencia `Tarea ClickUp: CODIGO · CU-ID` en la descripción; para tareas documentales también se admite `docs: Resumen doc-NN`. Explicar validaciones y documentación modificada. Agregar `[estado]` al ID de ClickUp solo cuando esté autorizado cambiar el estado de la tarea.
 4. Coordinar cualquier cambio de API entre frontend, backend, documentación e integración.
 5. Usar Flyway para nuevas migraciones solo después de aprobar DOC-03. No modificar una migración ya aplicada.
 6. No subir datos reales, contraseñas, tokens ni archivos `.env`.

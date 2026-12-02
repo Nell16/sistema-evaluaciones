@@ -61,17 +61,17 @@ public class ManejadorErroresApi {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> cuerpoInvalido(HttpServletRequest request) {
-        return solicitudInvalida("El cuerpo de la solicitud no es vÃ¡lido.", request);
+        return solicitudInvalida("El cuerpo de la solicitud no es válido.", request);
     }
 
     @ExceptionHandler({DataAccessException.class, TransactionException.class})
     public ResponseEntity<ErrorResponse> errorPersistencia(
             RuntimeException ex, HttpServletRequest request) {
-        LOG.error("FallÃ³ una operaciÃ³n de persistencia: {}", ex.getClass().getSimpleName());
+        LOG.error("Falló una operación de persistencia: {}", ex.getClass().getSimpleName());
         return error(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "ERROR_INTERNO",
-                "No se pudo completar la operaciÃ³n.",
+                "No se pudo completar la operación.",
                 request);
     }
 

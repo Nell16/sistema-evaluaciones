@@ -12,6 +12,7 @@ import com.universidad.tests.application.service.VersionFormularioRestService.Re
 import com.universidad.tests.application.service.VersionFormularioService.VersionDuplicadaException;
 import com.universidad.tests.controller.VersionFormularioController;
 import com.universidad.tests.controller.VersionadoErrorHandler;
+import com.universidad.tests.domain.exception.TestNoEncontradoException;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
@@ -56,6 +57,21 @@ class VersionFormularioRestControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estado").value("BORRADOR"))
                 .andExpect(header().string("Location", "/api/v1/versiones/11"));
+    }
+
+    @Test
+    void testInexistenteRespondeTestNoEncontrado() throws Exception {
+        // BUG-05: E25 con un test que no existe responde 404 TEST_NO_ENCONTRADO (contrato).
+        when(servicio.crear(anyLong(), anyString(), any(), anyString()))
+                .thenThrow(new TestNoEncontradoException(999999999L));
+
+        mvc.perform(
+                        post("/api/v1/tests/999999999/versiones")
+                                .header("Authorization", "Bearer " + TOKEN)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(CUERPO))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.codigo").value("TEST_NO_ENCONTRADO"));
     }
 
     @Test

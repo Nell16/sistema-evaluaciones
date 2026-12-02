@@ -1,5 +1,6 @@
 package com.universidad.tests.application.service;
 
+import com.universidad.tests.domain.exception.TestNoEncontradoException;
 import com.universidad.tests.domain.model.ConfiguracionSubprueba;
 import com.universidad.tests.domain.model.EstadoVersionFormulario;
 import com.universidad.tests.domain.model.OpcionRespuesta;
@@ -120,10 +121,7 @@ public class VersionFormularioService {
             throw new IllegalArgumentException("La referencia de la fuente es obligatoria");
         }
 
-        testRepository
-                .buscarPorId(idTest)
-                .orElseThrow(
-                        () -> new NoSuchElementException("No existe el test con ID: " + idTest));
+        testRepository.buscarPorId(idTest).orElseThrow(() -> new TestNoEncontradoException(idTest));
 
         if (versionRepository.existePorTestYCodigo(idTest, codigoVersion)) {
 
@@ -161,10 +159,7 @@ public class VersionFormularioService {
             throw new IllegalArgumentException("El ID del test debe ser positivo");
         }
 
-        testRepository
-                .buscarPorId(idTest)
-                .orElseThrow(
-                        () -> new NoSuchElementException("No existe el test con ID: " + idTest));
+        testRepository.buscarPorId(idTest).orElseThrow(() -> new TestNoEncontradoException(idTest));
 
         List<VersionFormulario> versiones = versionRepository.listarPorTest(idTest);
 
